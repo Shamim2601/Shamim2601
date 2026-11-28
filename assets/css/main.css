@@ -581,6 +581,14 @@ section,
   font-weight: 700;
 }
 
+.hero .hero-subtitle {
+  margin: 15px 0 0 0;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--default-color);
+  opacity: 0.9;
+}
+
 .hero p {
   margin: 5px 0 0 0;
   font-size: 26px;
@@ -684,6 +692,52 @@ section,
 /*--------------------------------------------------------------
 # Skills Section
 --------------------------------------------------------------*/
+.skills .skill-category {
+  background: var(--surface-color);
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0px 2px 15px rgba(0, 0, 0, 0.05);
+  height: 100%;
+  transition: 0.3s;
+}
+
+.skills .skill-category:hover {
+  transform: translateY(-5px);
+  box-shadow: 0px 5px 25px rgba(0, 0, 0, 0.1);
+}
+
+.skills .skill-category h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--heading-color);
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--accent-color);
+}
+
+.skills .skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skills .skill-tag {
+  background: color-mix(in srgb, var(--accent-color), transparent 85%);
+  color: var(--accent-color);
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: 0.3s;
+  white-space: nowrap;
+}
+
+.skills .skill-tag:hover {
+  background: var(--accent-color);
+  color: var(--contrast-color);
+  transform: scale(1.05);
+}
+
 .skills .progress {
   height: 60px;
   display: block;
