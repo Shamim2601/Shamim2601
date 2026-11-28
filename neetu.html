@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Neetu's Garden 🌸</title>
   <style>
     * {
@@ -11,17 +11,31 @@
       box-sizing: border-box;
     }
     
+    html, body {
+      height: 100% !important;
+      width: 100% !important;
+      overflow: hidden !important;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+    }
+    
     body {
-      overflow: hidden;
       background: #e8f4fd;
       font-family: 'Georgia', 'Times New Roman', serif;
     }
     
     #gardenCanvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
+      display: block !important;
+      width: 100vw !important;
+      height: 100vh !important;
       touch-action: none;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      z-index: 1 !important;
     }
     
     .message-overlay {
@@ -147,13 +161,13 @@
 <body>
   <canvas id="gardenCanvas"></canvas>
   <div class="message-overlay" id="messageOverlay" aria-live="polite"></div>
-  <!-- <div class="flower-count" id="flowerCount">Flowers: 0</div>
+  <div class="flower-count" id="flowerCount">Flowers: 0</div>
   <a href="index.html" class="back-link" aria-label="Back to portfolio">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M19 12H5M12 19l-7-7 7-7"/>
     </svg>
     Back to Portfolio
-  </a> -->
+  </a>
 
   <script>
     // ============================================
@@ -173,17 +187,19 @@
       bladesPerLayer: 120,
       windStrength: 0.8,
       windChangeInterval: 8000,
+      // Grass sizing - responsive
+      grassHeightRatio: { min: 0.08, max: 0.18 },
+      grassWidthRatio: { min: 0.8, max: 1.5 },
       messageMilestones: {
-        1: "s",
-        3: "a",
-        5: "i",
-        7: "m",
-        10: "a",
-        15: "n",
-        20: "e",
-        25: "e",
-        30: "t",
-        35: "u"
+        1: "First bloom for you 🌸",
+        3: "A small bouquet forming...",
+        5: "Five flowers, five reasons I love you",
+        7: "Lucky number, lucky me",
+        10: "A garden grows where you walk",
+        15: "Fifteen petals, endless love",
+        20: "Twenty blooms - forever yours",
+        25: "Quarter century of flowers",
+        30: "My garden, my heart, all yours"
       }
     };
     
@@ -268,13 +284,42 @@
     
     // --- Canvas Setup ---
     function resizeCanvas() {
+      // Reset transform first to avoid accumulation
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      
       dpr = window.devicePixelRatio || 1;
-      width = window.innerWidth;
-      height = window.innerHeight;
+      
+      // Multiple fallbacks for reliable viewport dimensions on all mobile browsers
+      // Priority: visualViewport (best for mobile) > innerWidth/innerHeight > documentElement > screen
+      if (window.visualViewport && window.visualViewport.width > 0) {
+        width = window.visualViewport.width;
+        height = window.visualViewport.height;
+      } else if (window.innerWidth > 0 && window.innerHeight > 0) {
+        width = window.innerWidth;
+        height = window.innerHeight;
+      } else if (document.documentElement.clientWidth > 0) {
+        width = document.documentElement.clientWidth;
+        height = document.documentElement.clientHeight;
+      } else {
+        width = screen.availWidth || screen.width || 375;
+        height = screen.availHeight || screen.height || 667;
+      }
+      
+      // Force minimum dimensions
+      width = Math.max(width, 320);
+      height = Math.max(height, 480);
+      
+      // Set actual canvas size (in device pixels)
       canvas.width = width * dpr;
       canvas.height = height * dpr;
+      
+      // Set CSS size - force with multiple approaches
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
+      canvas.style.maxWidth = 'none';
+      canvas.style.maxHeight = 'none';
+      
+      // Scale context to match CSS pixels
       ctx.scale(dpr, dpr);
       
       // Recreate grass on resize
@@ -287,11 +332,20 @@
         this.layer = layer;
         this.baseX = (index / totalBlades) * width * 1.2 - width * 0.1;
         this.baseY = height;
-        this.height = random(height * 0.15, height * 0.35) * (0.7 + layer * 0.15);
-        this.width = random(1.5, 3.5) * (1 + layer * 0.2);
+        // Responsive grass sizing - smaller on mobile
+        const isMobile = width < 600;
+        const heightMultiplier = isMobile ? 0.6 : 1;
+        this.height = random(
+          height * CONFIG.grassHeightRatio.min, 
+          height * CONFIG.grassHeightRatio.max
+        ) * (0.7 + layer * 0.15) * heightMultiplier;
+        this.width = random(
+          CONFIG.grassWidthRatio.min, 
+          CONFIG.grassWidthRatio.max
+        ) * (1 + layer * 0.2) * (isMobile ? 0.7 : 1);
         this.phase = random(0, Math.PI * 2);
         this.frequency = random(0.5, 1.2);
-        this.amplitude = random(8, 18) * (1 + layer * 0.3);
+        this.amplitude = random(4, 10) * (1 + layer * 0.3) * (isMobile ? 0.6 : 1);
         this.color = COLORS.grass[layer];
         this.curvePoints = this.generateCurvePoints();
       }
@@ -410,6 +464,8 @@
         this.swayPhase = random(0, Math.PI * 2);
         this.breathPhase = random(0, Math.PI * 2);
         this.sparkles = [];
+        // Mobile scale factor
+        this.mobileScale = width < 600 ? 0.65 : 1;
         this.initPetals();
       }
       
@@ -432,12 +488,14 @@
       }
       
       getFlowerConfig() {
+        const isMobile = width < 600;
+        const scale = isMobile ? 0.65 : 1;
         const configs = {
-          cherry: { petalCount: 5, petalLength: 18, petalWidth: 14, shape: 'heart', bloomStagger: 60 },
-          lavender: { petalCount: 12, petalLength: 6, petalWidth: 3, shape: 'spike', bloomStagger: 20 },
-          cosmos: { petalCount: 8, petalLength: 20, petalWidth: 8, shape: 'oval', bloomStagger: 50 },
-          poppy: { petalCount: 4, petalLength: 24, petalWidth: 20, shape: 'cup', bloomStagger: 80 },
-          anemone: { petalCount: 14, petalLength: 16, petalWidth: 6, shape: 'thin', bloomStagger: 30 }
+          cherry: { petalCount: 5, petalLength: 18 * scale, petalWidth: 14 * scale, shape: 'heart', bloomStagger: 60 },
+          lavender: { petalCount: 12, petalLength: 6 * scale, petalWidth: 3 * scale, shape: 'spike', bloomStagger: 20 },
+          cosmos: { petalCount: 8, petalLength: 20 * scale, petalWidth: 8 * scale, shape: 'oval', bloomStagger: 50 },
+          poppy: { petalCount: 4, petalLength: 24 * scale, petalWidth: 20 * scale, shape: 'cup', bloomStagger: 80 },
+          anemone: { petalCount: 14, petalLength: 16 * scale, petalWidth: 6 * scale, shape: 'thin', bloomStagger: 30 }
         };
         return configs[this.type];
       }
@@ -507,9 +565,10 @@
         
         // Leaves appear during stem stage
         if (this.stage === 'stem' || this.stage === 'bud' || this.stage === 'bloom' || this.stage === 'full') {
+          const leafScale = this.mobileScale;
           this.leafPoints = [
-            { x: this.stemPoints[3].x - 12, y: this.stemPoints[3].y, angle: -0.5, size: 0.8 },
-            { x: this.stemPoints[5].x + 10, y: this.stemPoints[5].y, angle: 0.6, size: 0.6 }
+            { x: this.stemPoints[3].x - 12 * leafScale, y: this.stemPoints[3].y, angle: -0.5, size: 0.8 * leafScale },
+            { x: this.stemPoints[5].x + 10 * leafScale, y: this.stemPoints[5].y, angle: 0.6, size: 0.6 * leafScale }
           ];
         }
       }
@@ -541,13 +600,13 @@
       
       addSparkle() {
         const angle = random(0, Math.PI * 2);
-        const dist = random(10, 30);
+        const dist = random(10, 30) * this.mobileScale;
         this.sparkles.push({
           x: this.x + Math.cos(angle) * dist,
-          y: this.y - random(0, 20) + Math.sin(angle) * dist,
+          y: this.y - random(0, 20) * this.mobileScale + Math.sin(angle) * dist,
           vx: (Math.random() - 0.5) * 0.5,
           vy: -random(0.5, 1.5),
-          size: random(2, 5),
+          size: random(2, 5) * this.mobileScale,
           color: this.colors.petals[randomInt(0, this.colors.petals.length - 1)],
           life: 60,
           maxLife: 60,
@@ -569,7 +628,7 @@
             ctx.quadraticCurveTo(cp.x + 0.5, cp.y, cx + 0.5, cy);
           }
           ctx.strokeStyle = '#1a3a16';
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 4 * this.mobileScale;
           ctx.lineCap = 'round';
           ctx.globalAlpha = 0.1;
           ctx.stroke();
@@ -593,7 +652,7 @@
             ctx.quadraticCurveTo(cp.x, cp.y, cx, cy);
           }
           ctx.strokeStyle = stemGrad;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3 * this.mobileScale;
           ctx.lineCap = 'round';
           ctx.stroke();
         }
@@ -666,12 +725,12 @@
         
         // Draw bud (during bud stage)
         if (this.stage === 'bud') {
-          const budY = this.stemPoints[this.stemPoints.length - 1]?.y || this.y - 30;
+          const budY = this.stemPoints[this.stemPoints.length - 1]?.y || this.y - 30 * this.mobileScale;
           const budProgress = this.stageProgress;
           
           ctx.save();
           ctx.translate(this.x, budY);
-          ctx.scale(budProgress, budProgress);
+          ctx.scale(budProgress * this.mobileScale, budProgress * this.mobileScale);
           
           const budGrad = ctx.createLinearGradient(-8, -12, 8, 12);
           budGrad.addColorStop(0, this.colors.petals[0]);
@@ -689,12 +748,12 @@
         
         // Draw sprout (during sprout stage)
         if (this.stage === 'sprout') {
-          const sproutY = this.y - 5;
+          const sproutY = this.y - 5 * this.mobileScale;
           const sproutProgress = this.stageProgress;
           
           ctx.save();
           ctx.translate(this.x, sproutY);
-          ctx.scale(sproutProgress, sproutProgress);
+          ctx.scale(sproutProgress * this.mobileScale, sproutProgress * this.mobileScale);
           
           // Two small leaves
           [-1, 1].forEach(side => {
@@ -719,7 +778,7 @@
         if (this.stage === 'seed') {
           const pulse = 1 + Math.sin(Date.now() * 0.01) * 0.2;
           ctx.beginPath();
-          ctx.arc(this.x, this.y, 2 * pulse, 0, Math.PI * 2);
+          ctx.arc(this.x, this.y, 2 * pulse * this.mobileScale, 0, Math.PI * 2);
           ctx.fillStyle = this.colors.petals[0];
           ctx.globalAlpha = 0.6;
           ctx.fill();
@@ -856,6 +915,10 @@
       e.preventDefault();
       handlePointer(e);
     }, { passive: false });
+    // Prevent scrolling on touch move
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+    }, { passive: false });
     
     // --- Wind Simulation ---
     function updateWind(deltaTime) {
@@ -901,19 +964,23 @@
     // --- Init ---
     function init() {
       resizeCanvas();
-      initGrass();
       lastTime = performance.now();
       animate(lastTime);
       
+      // Force resize again after paint to handle mobile browser chrome
+      requestAnimationFrame(() => {
+        resizeCanvas();
+      });
+      
       // Initial welcome message
-      // setTimeout(() => {
-      //   showMessage("Click anywhere to grow flowers for Neetu 🌸");
-      // }, 1000);
+      setTimeout(() => {
+        showMessage("Click anywhere to grow flowers for Neetu 🌸");
+      }, 1000);
     }
     
     // --- Resize Handler ---
     let resizeTimeout;
-    window.addEventListener('resize', () => {
+    function handleResize() {
       clearTimeout(resizeTimeout);
       resizeTimeout = setTimeout(() => {
         const oldWidth = width, oldHeight = height;
@@ -926,6 +993,22 @@
           f.y *= scaleY;
         });
       }, 100);
+    }
+    
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    
+    // Also listen to visualViewport changes on mobile
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleResize);
+      window.visualViewport.addEventListener('scroll', handleResize);
+    }
+    
+    // Force resize on load (handles mobile browser chrome ready state)
+    window.addEventListener('load', () => {
+      setTimeout(resizeCanvas, 0);
+      setTimeout(resizeCanvas, 100);
+      setTimeout(resizeCanvas, 300);
     });
     
     // --- Cleanup ---
